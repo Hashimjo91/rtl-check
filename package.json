@@ -1,0 +1,9 @@
+{
+  "name": "rtl-check-dev",
+  "private": true,
+  "author": "Aretastech (https://aretastech.com)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": { "test": "node --test test/check.test.mjs" },
+  "dependencies": { "playwright": "1.63.0" }
+}

@@ -1,0 +1,22 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تجربة</title><style>
+body{margin:0;font:18px/1.7 Tahoma,sans-serif}main{padding:20px}
+#ellipsis{width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clamp{width:260px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#closed{height:0;overflow:hidden}
+#tight{line-height:1;font-size:40px;overflow:hidden}
+#scroller{height:60px;width:200px;overflow:auto}
+.slides{width:300px;overflow:hidden;display:flex}.slides p{flex:0 0 300px}
+.badged{position:relative;width:120px;border:1px solid #999}.badge{position:absolute;top:-10px;left:-20px;background:#fd9}
+#snug{line-height:30px;height:27px;overflow:hidden}
+#tip{position:absolute;top:40px;left:-30px}
+#plain{width:80px;white-space:nowrap}</style></head><body><main><h1>عنوان الصفحة</h1>
+<p id="ellipsis" title="هذا عنوان طويل مختصر عن قصد">هذا عنوان طويل مختصر عن قصد</p>
+<p id="clamp">هذه فقرة طويلة تم اختصارها عن قصد إلى سطرين فقط حتى تبقى البطاقات متساوية في الارتفاع داخل القائمة</p>
+<span id="sr">نص مخصص لقارئ الشاشة فقط</span><div id="closed"><p>إجابة مغلقة في قائمة الأسئلة</p></div>
+<h2 id="tight">مُحَمَّدٌ إِجْرَاءً</h2>
+<div id="scroller">نص طويل داخل صندوق يمكن تمريره إلى الأسفل لقراءة بقية النص كاملا دون أي مشكلة في العرض</div>
+<div class="slides"><p>الشريحة الأولى ظاهرة</p><p>الشريحة الثانية مخفية</p></div>
+<div class="badged">منتج<span class="badge">جديد</span><span id="tip">تلميح</span></div>
+<p id="snug">سطر واحد في صندوق أقصر قليلا</p>
+<p id="plain">نص يتجاوز فقرة بلا إطار ظاهر</p></main></body></html>
