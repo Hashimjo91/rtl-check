@@ -132,6 +132,9 @@ class _View {
     _collect(root);
     if (paragraphs.isEmpty) return add('ERROR', null, 'no measurable text on the screen');
 
+    if (!paragraphs.any((p) => _arabic.hasMatch(_plain(p)))) {
+      add('NOTE', null, 'no Arabic on this screen', detail: 'if there should be, set the app to Arabic before calling checkRtl');
+    }
     var spaced = 0;
     RenderParagraph? spacedAt;
     final realFont = <TextStyle, bool>{};

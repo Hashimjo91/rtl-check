@@ -58,11 +58,14 @@ dev_dependencies:
 ```
 
 ```dart
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rtl_check/rtl_check.dart';
 
 void main() {
   testWidgets('home screen in Arabic', (tester) async {
+    tester.platformDispatcher.localesTestValue = [const Locale('ar')]; // tests start in English
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     await checkRtl(tester, const MyApp());
   });
 }
@@ -73,6 +76,7 @@ FAIL 390 Row lib/main.dart:10:7 | content does not fit | 210px on the right
 FAIL 390+1440 Text lib/main.dart:12:25 | letter-spacing on Arabic | 4.0px
 ```
 
+- **Language:** the app must be showing Arabic. If it keeps its own language setting, set that in the test instead. A screen with no Arabic gets a `NOTE`.
 - **Squeezed text:** it also fails when an Arabic word is split across lines, because its column is too narrow for even one word.
 - **Another screen:** pass `open:` with the taps that lead to it.
 - **Other sizes:** pass `sizes:`. The default is 390 by 844 and 1440 by 900. Try a 320-wide phone with large text too: `tester.platformDispatcher.textScaleFactorTestValue = 1.5`.

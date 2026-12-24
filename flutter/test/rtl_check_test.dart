@@ -301,7 +301,11 @@ void main() {
     bad('English app laid out right to left', () => app(const Text('This whole screen is written in plain English words'), locale: 'en'), [
       'should be left to right',
     ]);
-    good('English screen', () => app(const Text('This whole screen is written in plain English words'), locale: 'en', direction: TextDirection.ltr));
+    good(
+      'English screen',
+      () => app(const Text('This whole screen is written in plain English words'), locale: 'en', direction: TextDirection.ltr),
+      note: 'no Arabic on this screen',
+    );
     good('Persian', () => app(const Text('این یک متن فارسی کامل و درست برای آزمایش است'), locale: 'fa'));
     good(
       'a phone number and an English name inside Arabic',
