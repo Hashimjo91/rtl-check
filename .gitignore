@@ -1,2 +1,5 @@
 node_modules/
 rtl-check.png
+flutter/.dart_tool/
+flutter/build/
+flutter/pubspec.lock

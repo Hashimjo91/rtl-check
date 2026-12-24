@@ -57,3 +57,19 @@ docs/design.md
 - Anything that appears only after a click, sign-in or consent choice.
 - Fonts that failed to load, and Arabic web fonts in general: the tests imitate a tall one but use none.
 - Letter-spacing is not visible in the image: Chromium 153 left Arabic letters joined in our test (4px of spacing widened a two-word phrase by 4px in total, against 20px for a five-letter Latin word). Other browsers were not tested.
+
+## Flutter helper
+
+`flutter/lib/rtl_check.dart` runs inside a widget test, because Flutter draws to a canvas and gives a browser no text to measure. The accessibility tree was considered instead: it has the text, but not how it is clipped or spaced, and it does not exist for mobile builds in a browser.
+
+| Check | How it is measured |
+|---|---|
+| 1. Content that does not fit | Flutter's own overflow errors, collected instead of stopping at the first. |
+| 2. Cut-off text | Each word's box against its own widget, every ancestor that clips, and the screen. Scrollable directions are free. Ellipsis and fade are deliberate; `maxLines` with neither is a failure. |
+| 3. Letter-spacing on Arabic | The style of each piece of text. Up to 0.5px is a NOTE, because Material's default styles add that much to every script. |
+| 4. Language and direction | The main script by letter count, against the app's locale and the direction of the text. |
+
+- Flutter tests draw missing letters as equal boxes, so sizes mean nothing without a real Arabic font. The helper compares three Arabic letters: equal widths are an ERROR. A fixed-width Arabic font gets that ERROR too.
+- Words are measured, not lines: the space that ends a wrapped line hangs outside its box.
+- Text hidden by routes, tabs, `Offstage` or zero opacity is skipped. Text hidden only from screen readers is still checked.
+- Not covered: items a lazy list has not built, text inside fields, content inside a zoom-and-pan view (it may be flagged wrongly), and how a real phone's font measures.

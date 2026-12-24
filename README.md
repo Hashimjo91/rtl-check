@@ -45,18 +45,53 @@ IMAGE rtl-check.png
 
 Exit code: 0 passed, 1 problems found, 2 at least one page not checked.
 
+## Flutter apps
+
+Flutter draws its own text, so a browser has nothing to measure. A small helper makes the same four checks inside a Flutter widget test instead, for mobile and web apps.
+
+```yaml
+dev_dependencies:
+  rtl_check:
+    git:
+      url: https://github.com/Hashimjo91/rtl-check.git
+      path: flutter
+```
+
+```dart
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rtl_check/rtl_check.dart';
+
+void main() {
+  testWidgets('home screen in Arabic', (tester) async {
+    await checkRtl(tester, const MyApp());
+  });
+}
+```
+
+```text
+FAIL 390 Row lib/main.dart:10:7 | content does not fit | 210px on the right
+FAIL 390+1440 Text lib/main.dart:12:25 | letter-spacing on Arabic | 4.0px
+```
+
+- **Another screen:** pass `open:` with the taps that lead to it.
+- **Other sizes:** pass `sizes:`. The default is 390 by 844 and 1440 by 900.
+- **Fonts:** fonts bundled with the app are loaded for you. If the app uses the phone's own Arabic font, pass a file for it, for example `fonts: {'Roboto': 'path/to/an-arabic-font.ttf'}`. Without a real Arabic font you get an `ERROR`, never a pass.
+- **Letter-spacing:** Flutter's Material theme adds up to 0.5px to all text. On Arabic that is a `NOTE`; anything larger is a `FAIL`.
+- **Not covered:** list items that haven't been scrolled to, and text typed into fields. It prints lines only, with no image.
+
 ## What it doesn't do
 
 - It doesn't check arrow or icon direction, translation quality, or pages behind a sign-in.
 - It doesn't fix anything; it only reports.
-- It has only been tested in Chromium, not Safari or Firefox.
+- The browser check has only been tested in Chromium, not Safari or Firefox. The Flutter helper has only been tested on Flutter 3.47, on made-up screens and not yet on a real app.
+- The browser check can't read pages drawn on a canvas, such as Flutter web. It reports an `ERROR` for them.
 - It can still raise false alarms on designs it hasn't seen before.
 
 ## More
 
 - [`rtl-check/SKILL.md`](rtl-check/SKILL.md): the Claude Code skill, with the usual fix for each problem.
 - [`docs/design.md`](docs/design.md): how each check works, and what is not covered.
-- `npm test`: runs the tests, which include a page that must fail and one that must pass for each check.
+- `npm test`, and `flutter test` in the `flutter` folder: run the tests, which include cases that must fail and cases that must pass for each check.
 
 ## Licence and credit
 

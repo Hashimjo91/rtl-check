@@ -1,0 +1,15 @@
+name: rtl_check
+description: Measures right-to-left layout problems on Flutter screens, inside a widget test.
+version: 0.1.0
+homepage: https://github.com/Hashimjo91/rtl-check
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
