@@ -106,6 +106,7 @@ class _Finding {
 }
 
 final _arabic = RegExp(r'\p{Script=Arabic}', unicode: true);
+final _arabicWord = RegExp(r'[\p{Script=Arabic}\p{M}]+', unicode: true);
 final _latin = RegExp(r'\p{Script=Latin}', unicode: true);
 final _readable = RegExp(r'[\p{L}\p{N}]', unicode: true);
 const _arabicScript = {'ar', 'fa', 'ur', 'ps', 'ug', 'ckb', 'sd', 'ks'};
@@ -132,13 +133,25 @@ class _View {
     if (paragraphs.isEmpty) return add('ERROR', null, 'no measurable text on the screen');
 
     var spaced = 0;
+    RenderParagraph? spacedAt;
     final realFont = <TextStyle, bool>{};
-    RenderParagraph? placeholder;
+    final unsized = <RenderObject>{};
     for (final p in paragraphs) {
       var reported = false;
       _spans(p.text, const TextStyle(), (text, style) {
         if (!_arabic.hasMatch(text)) return;
-        if (!realFont.putIfAbsent(style, () => _hasArabicFont(style))) placeholder ??= p;
+        if (!realFont.putIfAbsent(style, () => _hasArabicFont(style)) && unsized.add(p)) {
+          // Flutter tests draw every missing letter as a box, so no width measured here means anything.
+          final family = style.fontFamily;
+          add(
+            'ERROR',
+            p,
+            'no real Arabic font, so its size was not checked',
+            detail: family == null || family == 'FlutterTest'
+                ? 'its style names no font family, so a phone uses its own font'
+                : "pass one for its family, '$family', in fonts:",
+          );
+        }
         final spacing = style.letterSpacing ?? 0;
         // Material's own text styles add up to 0.5 to every script, so that much is not the app's choice.
         if (spacing > 0.5 && !reported) {
@@ -146,34 +159,32 @@ class _View {
           add('FAIL', p, 'letter-spacing on Arabic', value: spacing);
         } else if (spacing > 0) {
           spaced++;
+          spacedAt ??= p;
         }
       });
     }
-    if (spaced > 0) {
-      add('NOTE', null, 'small letter-spacing on Arabic, usually from the Material theme', detail: 'up to 0.5px; set letterSpacing to 0 in the theme');
+    if (spacedAt != null) {
+      add(
+        'NOTE',
+        null,
+        'small letter-spacing on Arabic, usually from the Material theme',
+        detail: '$spaced texts, first at ${_where(spacedAt!)}; set letterSpacing to 0 in the theme',
+      );
     }
     final language = _language();
 
-    if (placeholder != null) {
-      // Flutter tests draw every missing letter as a square, so no width measured here means anything.
-      return add(
-        'ERROR',
-        placeholder,
-        'no real Arabic font, so sizes were not checked',
-        detail: "pass one for its family, '${_family(placeholder!)}', in fonts:",
-      );
-    }
     final overflowing = <RenderObject>{};
     for (final d in overflows) {
       final nodes = d.informationCollector?.call() ?? const <DiagnosticsNode>[];
       final creator = nodes.whereType<DiagnosticsDebugCreator>().firstOrNull?.value;
       final at = creator is DebugCreator ? creator.element.renderObject : null;
       if (at != null) overflowing.add(at);
+      if (unsized.any((p) => _isInside(p, at))) continue; // the boxes may be all that made it too wide
       final by = d.exception.toString().split('\n').first.split(' overflowed by ').last.replaceAll(RegExp(r'\.$'), '');
       add('FAIL', at, 'content does not fit', detail: by.replaceAll(' pixels', 'px'));
     }
     for (final p in paragraphs) {
-      _cut(p, overflowing);
+      if (!unsized.contains(p)) _cut(p, overflowing);
     }
     summary = 'content fits; no cut-off text (${paragraphs.length} texts); no large letter-spacing on Arabic; $language';
   }
@@ -194,8 +205,16 @@ class _View {
       return 'language not checked';
     }
     final isArabic = arabic > latin;
-    final script = isArabic ? _arabic : _latin;
+    final sample = paragraphs.firstWhere((p) => (isArabic ? _arabic : _latin).hasMatch(_plain(p)));
+    final creator = sample.debugCreator;
+    final locale = creator is DebugCreator ? Localizations.maybeLocaleOf(creator.element) : null;
+    final arabicApp = locale != null && _arabicScript.contains(locale.languageCode);
+    if (!isArabic && arabicApp) {
+      add('NOTE', null, 'mostly Latin text in an Arabic app', detail: 'untranslated, or only names and data?');
+      return 'locale=$locale, text mostly Latin';
+    }
     final right = isArabic ? TextDirection.rtl : TextDirection.ltr;
+    final script = isArabic ? _arabic : _latin;
     final wrong = paragraphs.where((p) => p.textDirection != right);
     if (letters(script, wrong) > max(arabic, latin) / 2) {
       add(
@@ -205,11 +224,8 @@ class _View {
         detail: isArabic ? 'should be right to left' : 'should be left to right',
       );
     }
-    final sample = paragraphs.firstWhere((p) => script.hasMatch(_plain(p)));
-    final creator = sample.debugCreator;
-    final locale = creator is DebugCreator ? Localizations.maybeLocaleOf(creator.element) : null;
-    if (locale != null && _arabicScript.contains(locale.languageCode) != isArabic) {
-      add('FAIL', null, 'the app language does not match its text', detail: 'locale is $locale, text is mostly ${isArabic ? 'Arabic' : 'Latin'} script');
+    if (isArabic && locale != null && !arabicApp) {
+      add('FAIL', null, 'the app language does not match its text', detail: 'locale is $locale, text is mostly Arabic script');
     }
     return 'locale=${locale ?? 'none'} direction=${right.name}';
   }
@@ -271,7 +287,9 @@ class _View {
       );
       seen = text;
     }
-    if (p.overflow != TextOverflow.visible) limit(box, 'its own box');
+    // Text is only clipped by its own box when it was laid out larger than that box.
+    final clipped = p.didExceedMaxLines || p.textSize.width > p.size.width || p.textSize.height > p.size.height;
+    if (clipped && p.overflow != TextOverflow.visible) limit(box, 'its own box');
     RenderObject node = p;
     for (RenderObject? parent = p.parent; parent != null; node = parent, parent = parent.parent) {
       if (overflowing.contains(parent)) return; // already reported as content that does not fit
@@ -280,7 +298,7 @@ class _View {
         final clip = parent.describeApproximatePaintClip(node);
         freeX |= axis != Axis.vertical;
         freeY |= axis != Axis.horizontal;
-        if (clip != null) limit(MatrixUtils.transformRect(parent.getTransformTo(null), clip), _name(parent));
+        if (clip != null) limit(MatrixUtils.transformRect(parent.getTransformTo(null), clip), 'the scrolling area around it');
         continue;
       }
       final clip = parent.describeApproximatePaintClip(node);
@@ -289,6 +307,12 @@ class _View {
     limit(Offset.zero & size, 'the edge of the screen');
     if (seen.width < 8 || seen.height < 8) return; // fully hidden: a closed menu or an off-screen panel
     if (problem.isNotEmpty) add('FAIL', p, problem, value: worst);
+    // Arabic words never break, so a word on two lines means there was no room for even one.
+    final broken = _arabicWord.allMatches(_plain(p)).any((w) {
+      final tops = p.getBoxesForSelection(TextSelection(baseOffset: w.start, extentOffset: w.end)).map((b) => b.top);
+      return tops.isNotEmpty && tops.reduce(max) - tops.reduce(min) > fontSize / 2;
+    });
+    if (broken) add('FAIL', p, 'an Arabic word is split across lines, for lack of room', detail: 'the text is ${p.size.width.round()}px wide');
   }
 }
 
@@ -329,12 +353,11 @@ bool _hasArabicFont(TextStyle style) {
   return width('س') != alef || width('ب') != alef;
 }
 
-String _family(RenderParagraph p) {
-  var family = '';
-  _spans(p.text, const TextStyle(), (text, style) {
-    if (family.isEmpty && _arabic.hasMatch(text)) family = style.fontFamily ?? 'FlutterTest';
-  });
-  return family;
+bool _isInside(RenderObject? r, RenderObject? ancestor) {
+  while (r != null && r != ancestor) {
+    r = r.parent;
+  }
+  return r != null;
 }
 
 String _name(RenderObject r) {

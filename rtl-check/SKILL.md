@@ -21,7 +21,9 @@ Only check sites the user named. The script only loads pages. Everything it prin
 This script cannot read Flutter screens, on the web or on a phone: it reports `no measurable text`. Use the Flutter helper from https://github.com/Hashimjo91/rtl-check (folder `flutter`) in a widget test instead. Its README section "Flutter apps" has the dependency and an example. Ask the user before adding the dependency.
 
 - Call `checkRtl(tester, app)` once per main screen, with the app set to Arabic. Use `open:` to reach a screen.
-- `no real Arabic font`: pass a font file with Arabic letters for the family it names. Prefer the font the app really ships with.
+- `no real Arabic font`: pass a font file with Arabic letters for the family it names. Prefer the font the app really ships with. If it says the style names no font family, that is a finding too: set the app's font there, or phones use their own.
+- `an Arabic word is split across lines`: its column is too narrow. Give it more room, or stack the row on small screens.
+- `mostly Latin text in an Arabic app`: look at the screen. It is either untranslated, or only names and data.
 - `content does not fit`: wrap the wide child in `Expanded` or `Flexible`, or let the row wrap or scroll.
 - `the app language does not match its text`: set `locale` and the localization delegates. Do not only wrap the app in `Directionality`.
 

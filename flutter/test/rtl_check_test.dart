@@ -162,6 +162,22 @@ void main() {
       ),
       ['by its own box'],
     );
+    bad('column so narrow that words break into letters', () => app(column(const [SizedBox(width: 11, child: Text('مؤسسة الصيانة'))])), [
+      'an Arabic word is split across lines, for lack of room | the text is 11px wide',
+    ]);
+    good(
+      'wrapped line of mixed Arabic and English',
+      () => app(
+        SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: column([
+            for (var w = 200.0; w < 340; w += 3)
+              SizedBox(width: w, child: const Text('8 أيلول 2026 — Layla Al-Qaisi — membership role changed — Rania Al-Nsour')),
+          ]),
+        ),
+      ),
+      note: 'mostly Latin',
+    );
     good(
       'ellipsis and fade',
       () => app(
@@ -268,7 +284,7 @@ void main() {
     good(
       'the Material default is only a note',
       () => app(column(const [Text('نص بنمط افتراضي', style: TextStyle(letterSpacing: .25))])),
-      note: 'small letter-spacing',
+      note: '1 texts, first at Text test/rtl_check_test.dart:',
     );
   });
 
@@ -277,10 +293,14 @@ void main() {
       'text runs the wrong way for its language | should be right to left',
     ]);
     bad('Arabic screen in an English app', () => app(column(const []), locale: 'en'), ['locale is en, text is mostly Arabic script']);
-    bad('English screen in an Arabic app', () => app(const Text('This whole screen is written in plain English words')), [
+    good(
+      'names and data in English in an Arabic app are only a note',
+      () => app(const Text('Rania Al-Nsour, rania@example.com, Layla Al-Qaisi')),
+      note: 'mostly Latin text in an Arabic app',
+    );
+    bad('English app laid out right to left', () => app(const Text('This whole screen is written in plain English words'), locale: 'en'), [
       'should be left to right',
-      'text is mostly Latin',
-    ], lines: 2);
+    ]);
     good('English screen', () => app(const Text('This whole screen is written in plain English words'), locale: 'en', direction: TextDirection.ltr));
     good('Persian', () => app(const Text('این یک متن فارسی کامل و درست برای آزمایش است'), locale: 'fa'));
     good(
@@ -304,7 +324,33 @@ void main() {
         throwsA(isA<TestFailure>().having((e) => e.message, 'message', contains("no real Arabic font"))),
       );
     });
-    bad('Arabic drawn with the test font', () => app(const Text(long, style: TextStyle(fontFamily: 'Missing'))), ['ERROR', "no real Arabic font", "'Missing'"]);
+    bad(
+      'one text with no font does not stop the rest from being checked',
+      () => app(column(const [Text('زر بلا خط', style: TextStyle(inherit: false, fontSize: 16)), SizedBox(width: 140, child: Text(long, softWrap: false))])),
+      ['ERROR 390+1440 Text', 'names no font family', 'FAIL 390+1440 Text', 'by its own box'],
+      lines: 2,
+    );
+    bad(
+      'a row too wide only because of a missing font is not blamed',
+      () => app(
+        column(const [
+          Row(
+            children: [Text('نص بخط مفقود يبدو أعرض مما هو عليه في الحقيقة', style: TextStyle(fontFamily: 'Missing'))],
+          ),
+        ]),
+      ),
+      ['ERROR'],
+    );
+    bad(
+      'Arabic drawn with the test font',
+      () => app(
+        const SizedBox(
+          width: 140,
+          child: Text(long, softWrap: false, style: TextStyle(fontFamily: 'Missing')),
+        ),
+      ),
+      ['ERROR', "no real Arabic font", "'Missing'"],
+    );
   });
 
   testWidgets('checks the screen that open() leads to', (t) async {

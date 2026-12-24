@@ -65,11 +65,12 @@ docs/design.md
 | Check | How it is measured |
 |---|---|
 | 1. Content that does not fit | Flutter's own overflow errors, collected instead of stopping at the first. |
-| 2. Cut-off text | Each word's box against its own widget, every ancestor that clips, and the screen. Scrollable directions are free. Ellipsis and fade are deliberate; `maxLines` with neither is a failure. |
+| 2. Cut-off text | Each word's box against its own widget, every ancestor that clips, and the screen. Scrollable directions are free. Ellipsis and fade are deliberate; `maxLines` with neither is a failure. So is an Arabic word split across lines. |
 | 3. Letter-spacing on Arabic | The style of each piece of text. Up to 0.5px is a NOTE, because Material's default styles add that much to every script. |
 | 4. Language and direction | The main script by letter count, against the app's locale and the direction of the text. |
 
-- Flutter tests draw missing letters as equal boxes, so sizes mean nothing without a real Arabic font. The helper compares three Arabic letters: equal widths are an ERROR. A fixed-width Arabic font gets that ERROR too.
+- Flutter tests draw missing letters as equal boxes, so sizes mean nothing without a real Arabic font. The helper compares three Arabic letters: equal widths are an ERROR for that text, and the rest of the screen is still checked. A fixed-width Arabic font gets that ERROR too.
 - Words are measured, not lines: the space that ends a wrapped line hangs outside its box.
+- From the first real app (2026-12-24): text counts as cut by its own box only when it was laid out larger than the box, because a wrapped line of mixed Arabic and English can overhang by one space. Mostly Latin text in an Arabic app is a NOTE, because names and emails are often Latin. The split-word rule comes from columns 11 to 48px wide that raised no overflow error.
 - Text hidden by routes, tabs, `Offstage` or zero opacity is skipped. Text hidden only from screen readers is still checked.
 - Not covered: items a lazy list has not built, text inside fields, content inside a zoom-and-pan view (it may be flagged wrongly), and how a real phone's font measures.

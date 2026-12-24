@@ -73,8 +73,9 @@ FAIL 390 Row lib/main.dart:10:7 | content does not fit | 210px on the right
 FAIL 390+1440 Text lib/main.dart:12:25 | letter-spacing on Arabic | 4.0px
 ```
 
+- **Squeezed text:** it also fails when an Arabic word is split across lines, because its column is too narrow for even one word.
 - **Another screen:** pass `open:` with the taps that lead to it.
-- **Other sizes:** pass `sizes:`. The default is 390 by 844 and 1440 by 900.
+- **Other sizes:** pass `sizes:`. The default is 390 by 844 and 1440 by 900. Try a 320-wide phone with large text too: `tester.platformDispatcher.textScaleFactorTestValue = 1.5`.
 - **Fonts:** fonts bundled with the app are loaded for you. If the app uses the phone's own Arabic font, pass a file for it, for example `fonts: {'Roboto': 'path/to/an-arabic-font.ttf'}`. Without a real Arabic font you get an `ERROR`, never a pass.
 - **Letter-spacing:** Flutter's Material theme adds up to 0.5px to all text. On Arabic that is a `NOTE`; anything larger is a `FAIL`.
 - **Not covered:** list items that haven't been scrolled to, and text typed into fields. It prints lines only, with no image.
@@ -83,7 +84,7 @@ FAIL 390+1440 Text lib/main.dart:12:25 | letter-spacing on Arabic | 4.0px
 
 - It doesn't check arrow or icon direction, translation quality, or pages behind a sign-in.
 - It doesn't fix anything; it only reports.
-- The browser check has only been tested in Chromium, not Safari or Firefox. The Flutter helper has only been tested on Flutter 3.47, on made-up screens and not yet on a real app.
+- The browser check has only been tested in Chromium, not Safari or Firefox. The Flutter helper has only been tested on Flutter 3.47, on made-up screens and one real app.
 - The browser check can't read pages drawn on a canvas, such as Flutter web. It reports an `ERROR` for them.
 - It can still raise false alarms on designs it hasn't seen before.
 
